@@ -12,7 +12,8 @@ The original ten boss events are enabled by default. The other eight encounters 
 | [BelmontsCurse-Bosses-MovementStart.lsl](BelmontsCurse-Bosses-MovementStart.lsl) | Layout with the Scriptable Auto Splitter component. Choose the script during setup. |
 | [BelmontsCurse-Bosses-Talos-First.lss](BelmontsCurse-Bosses-Talos-First.lss) | Ten-boss labels with Talos before Carmilla and embedded portraits. |
 | [BelmontsCurse-Bosses-Carmilla-First.lss](BelmontsCurse-Bosses-Carmilla-First.lss) | Ten-boss labels with Carmilla before Talos and embedded portraits. |
-| [BelmontsCurse-Bosses-All.lss](BelmontsCurse-Bosses-All.lss) | All 18 boss encounters in one example order, with blank times and icons. |
+| [BelmontsCurse-Bosses-All.lss](BelmontsCurse-Bosses-All.lss) | All 18 boss encounters with embedded portraits and blank times. |
+| [Portrait PNGs](assets/portraits) | Individual 128 × 128 icons for custom splits, including both endings. |
 
 ## Setup
 
@@ -31,16 +32,16 @@ The normal Start/Split hotkey remains available. Auto-start and loading removal 
 
 The two ten-row files use The Fallen, Joan (first encounter), Medusa, Death 1, Isaac 1, Talos, Carmilla, Death 2, Isaac 2, and Dracula's final beast. The following eight checkboxes are off by default.
 
-| Additional encounter | When it splits |
-| --- | --- |
-| Brauner | Breaking his statue starts the scripted encounter. |
-| Saint Louis | The scales trial is complete. |
-| Mammon | The game records Mammon's defeat. |
-| Succubus | The game records the Succubus's defeat. |
-| Arthur | The game records Arthur's defeat. |
-| Joan 2 (rematch) | The game records the rematch victory. |
-| Doppelganger | The game records the Doppelganger's defeat. |
-| Dracula (first form) | The game records the first form's defeat. The final beast has a separate HP check. |
+| Portrait | Additional encounter | When it splits |
+| --- | --- | --- |
+| <img src="assets/portraits/brauner.png" width="40" alt=""> | Brauner | Breaking his statue starts the scripted encounter. |
+| <img src="assets/portraits/saint-louis.png" width="40" alt=""> | Saint Louis | The scales trial is complete. |
+| <img src="assets/portraits/mammon.png" width="40" alt=""> | Mammon | The game records Mammon's defeat. |
+| <img src="assets/portraits/succubus.png" width="40" alt=""> | Succubus | The game records the Succubus's defeat. |
+| <img src="assets/portraits/arthur.png" width="40" alt=""> | Arthur | The game records Arthur's defeat. |
+| <img src="assets/portraits/joan.png" width="40" alt=""> | Joan 2 (rematch) | The game records the rematch victory. |
+| <img src="assets/portraits/doppelganger.png" width="40" alt=""> | Doppelganger | The game records the Doppelganger's defeat. |
+| <img src="assets/portraits/dracula-first-form.png" width="40" alt=""> | Dracula (first form) | The game records the first form's defeat. The final beast has a separate HP check. |
 
 For a shorter route you can select just Medusa, Carmilla, and final Dracula and create three matching segments. Arrange labels in the order you expect to play. The script does not enforce a specific order or row count.
 
@@ -50,6 +51,17 @@ For a shorter route you can select just Medusa, Carmilla, and final Dracula and 
 
 - To finish **on an ending**, enable that ending and make it your last segment. Deselect any boss events you do not want to time, including final Dracula if you are replacing that split.
 - To time **both the final beast and True Absolution**, leave the final beast enabled, select True Absolution, and append one segment after Dracula. That gives the All Bosses file 19 rows.
+
+## Add portraits to your own splits
+
+All three templates have embedded portraits. In **All Bosses**, Joan, Death, and Isaac reuse their portraits for rematches. Dracula has separate [first form](assets/portraits/dracula-first-form.png) and [final beast](assets/portraits/dracula-final-beast.png) icons.
+
+To keep your existing times, open **Edit Splits**, select the icon cell beside a segment, and choose a PNG from [assets/portraits](assets/portraits). Save the splits file to embed the image. Selecting an event in the layout leaves your segment names and icons unchanged.
+
+| Portrait | Ending | File |
+| --- | --- | --- |
+| <img src="assets/portraits/true-absolution.png" width="40" alt="Cleansed Rose"> | True Absolution | [true-absolution.png](assets/portraits/true-absolution.png) |
+| <img src="assets/portraits/bad-ending.png" width="40" alt="Rose with the spreading curse"> | Bad ending | [bad-ending.png](assets/portraits/bad-ending.png) |
 
 ## Edit labels or keep existing times
 

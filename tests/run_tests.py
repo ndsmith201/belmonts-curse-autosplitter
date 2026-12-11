@@ -8,6 +8,7 @@ Build output stays in a temporary directory; no NuGet packages are required.
 from __future__ import annotations
 
 import argparse
+import base64
 import os
 from pathlib import Path
 import re
@@ -55,7 +56,22 @@ def extract_component_reader(source: str) -> str:
             f"{body}\n#line default\n}}\n")
 
 
+def portrait(stem: str) -> bytes:
+    path = ROOT / "assets" / "portraits" / f"{stem}.png"
+    image = path.read_bytes()
+    assert image.startswith(b"\x89PNG\r\n\x1a\n"), f"{path.name}: expected PNG"
+    assert image[16:24] == (128).to_bytes(4, "big") * 2, f"{path.name}: expected 128 x 128"
+    return image
+
+
 def check_fixtures() -> None:
+    # The original ten-row templates use the human Dracula portrait.
+    portraits = {
+        "Joan 1": "joan", "Joan 2 (rematch)": "joan", "Death 1": "death", "Death 2": "death",
+        "Isaac 1": "isaac", "Isaac 2": "isaac", "Dracula": "dracula-first-form",
+        "Dracula (first form)": "dracula-first-form", "Dracula (final beast)": "dracula-final-beast",
+    }
+    assert portrait("true-absolution") != portrait("bad-ending"), "Ending portraits must differ"
     for order in ("Talos-First", "Carmilla-First", "All"):
         path = ROOT / f"BelmontsCurse-Bosses-{order}.lss"
         root = ET.parse(path).getroot()
@@ -71,9 +87,13 @@ def check_fixtures() -> None:
                 "Joan 2 (rematch)", "Doppelganger", "Dracula (first form)", "Dracula (final beast)",
             ]
         assert labels == expected_labels, f"{path.name}: labels {labels} != {expected_labels}"
+        for segment, label in zip(root.findall("./Segments/Segment"), labels):
+            stem = portraits.get(label, label.lower().replace(" ", "-"))
+            icon = base64.b64decode(segment.findtext("Icon", ""))
+            assert portrait(stem) in icon, f"{path.name}: missing or incorrect portrait for {label}"
         assert root.find("./Metadata/CustomVariables/Variable") is None, \
             f"{path.name}: remove the obsolete fixed-route marker"
-    print("PASS: all three .lss fixtures contain clean names in their advertised boss order", flush=True)
+    print("PASS: all three .lss fixtures have the expected labels, order and portraits", flush=True)
 
 
 def main() -> None:

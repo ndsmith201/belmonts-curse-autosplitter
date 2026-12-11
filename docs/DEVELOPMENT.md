@@ -1,6 +1,6 @@
 # Autosplitter development
 
-`BelmontsCurse-Bosses.asl` is a self-contained ASL script. It keeps the original filename so existing layouts can select the update. The bundled `.lss` files provide cosmetic labels and example route orders. The original ten-row templates also include portraits. Settings choose the events that split.
+`BelmontsCurse-Bosses.asl` is a self-contained ASL script. It keeps the original filename so existing layouts can select the update. The bundled `.lss` files provide cosmetic labels and example route orders. Each template embeds the segment portraits. Settings choose the events that split.
 
 ## Architecture
 
@@ -52,7 +52,7 @@ Ability, location, and counter checks are extension points, not implemented feat
 
 The script uses standard ASL checkbox settings. With the supplied Scriptable Auto Splitter layout, selections are saved in the `.lsl` layout. The empty `<CustomSettings />` uses the defaults from startup. LiveSplit also supports activating ASL from the Splits Editor; in that hosting mode, its settings are stored with the splits instead.
 
-The bundled `.lss` files contain plain names. Existing user files need no replacement. Old tags are ordinary display text and can be removed in Edit Splits. Preserve XML content unrelated to names when editing these files. No renderer adapter, display component, hidden text, or positional route mapping is required.
+The bundled `.lss` files contain plain names. Existing user files need no replacement. Old tags are ordinary display text and can be removed in Edit Splits. When changing portraits, preserve unrelated XML and keep the matching 128 × 128 PNGs in `assets/portraits`. The tests compare the embedded images with those files. No renderer adapter, display component, hidden text, or positional route mapping is required.
 
 ## Validation scope
 
