@@ -1,47 +1,57 @@
-// Castlevania: Belmont's Curse -- selectable boss events, Windows Steam build 1.1.3.
-// Reads boss progression and final Dracula HP without writing to the game's memory or save files.
+// Castlevania: Belmont's Curse -- selectable boss and ending events, Windows Steam.
+// Reads progression and final Dracula HP without writing to the game's memory or save files.
 // A new save arms auto-start; the first accepted movement input starts timing.
 // Reset manually between attempts.
-// Select boss events in the ASL settings; each selected event advances the current row.
+// Select boss and ending events in the ASL settings; each selected event advances the current row.
 // Split names are cosmetic. Keep labels in the expected gameplay order; no tags are needed.
 // Game Time removes visible room loads and red/gold loading artwork; LiveSplit also records Real Time.
-// GameAssembly.dll SHA256: 4904978ba2c15884185cfaea8d348dfb8ffe69d466fafed1f46fb963a7276152
-// Defeat GUIDs were extracted from this installed build's actual assets.
+// Progression GUIDs come from the game's assets.
 
 state("Castlevania Belmont's Curse") {}
 
 startup
 {
     refreshRate = 30;
-    // CHECK CATALOG: stable setting/event keys, independent of displayed names.
-    vars.checkNames = new Dictionary<string, string> {
-        { "fallen", "The Fallen" }, { "joan", "Joan" }, { "medusa", "Medusa" },
-        { "death_1", "Death 1" }, { "isaac_1", "Isaac 1" },
-        { "talos", "Talos" }, { "carmilla", "Carmilla" },
-        { "death_2", "Death 2" }, { "isaac_2", "Isaac 2" }, { "dracula", "Dracula" }
+    // Keep the original ten events enabled for existing layouts. Each new
+    // checkbox is opt-in, even when the layout has no saved custom settings.
+    var labels = new Dictionary<string, string>();
+    var flags = new Dictionary<string, string>();
+    var settingIds = new Dictionary<string, string>();
+    Action<string, string, string, string, bool> addCheck = (group, key, label, guid, enabledByDefault) => {
+        string id = group == "bosses" ? "boss_" + key : key;
+        labels.Add(key, label);
+        settingIds.Add(key, id);
+        if (guid != null) flags.Add(guid, key);
+        settings.Add(id, enabledByDefault, label, group);
     };
-    // DETECTORS: progression GUID -> catalog key. Dracula uses live HP instead.
-    vars.flagChecks = new Dictionary<string, string> {
-        { "20c378a72ad9c664686476a360b99777", "fallen" },
-        { "641325fec3360bb459c879275fdee639", "joan" },
-        { "ac985fb3574b3cc4eadaf3a79793112e", "medusa" },
-        { "769b38ad62fa14249b54a74ef889998c", "death_1" },
-        { "99cd7d3d4e286c84da47e29d2fbb7e83", "isaac_1" },
-        { "3c8796f7f58e2634eb4bcc8fe8a49746", "talos" },
-        { "4a7b39e0c582899409003620d44f5712", "carmilla" },
-        { "c94c4e1cc1f8dbf4fb525f2c6b94920c", "death_2" },
-        { "e47322c821f3eda4999f654f86dad494", "isaac_2" }
-    };
-    // Native ASL settings are checkboxes. All ten boss events are on by default.
     settings.Add("bosses", true, "Boss defeats");
-    foreach (var check in (Dictionary<string, string>)vars.checkNames)
-    {
-        string description = check.Key == "dracula" ? "Dracula: final beast reaches 0 HP"
-            : check.Key == "death_1" ? "Defeat Death 1 (Catacombs)"
-            : check.Key == "isaac_1" ? "Defeat Isaac 1 (first encounter)"
-            : "Defeat " + check.Value;
-        settings.Add("boss_" + check.Key, true, description, "bosses");
-    }
+    addCheck("bosses", "fallen", "Defeat The Fallen", "20c378a72ad9c664686476a360b99777", true);
+    addCheck("bosses", "joan", "Defeat Joan (first encounter)", "641325fec3360bb459c879275fdee639", true);
+    addCheck("bosses", "medusa", "Defeat Medusa", "ac985fb3574b3cc4eadaf3a79793112e", true);
+    addCheck("bosses", "death_1", "Death 1 (Catacombs)", "769b38ad62fa14249b54a74ef889998c", true);
+    addCheck("bosses", "isaac_1", "Defeat Isaac 1 (first encounter)", "99cd7d3d4e286c84da47e29d2fbb7e83", true);
+    addCheck("bosses", "talos", "Defeat Talos", "3c8796f7f58e2634eb4bcc8fe8a49746", true);
+    addCheck("bosses", "carmilla", "Defeat Carmilla", "4a7b39e0c582899409003620d44f5712", true);
+    addCheck("bosses", "brauner", "Brauner: break the statue", "7ce9f73f8d10793479fec5b8d40a5540", false);
+    addCheck("bosses", "death_2", "Defeat Death 2", "c94c4e1cc1f8dbf4fb525f2c6b94920c", true);
+    addCheck("bosses", "saint_louis", "Saint Louis: complete the scales trial", "55388de1bdff84948ac0bdb7c9814cb2", false);
+    addCheck("bosses", "mammon", "Defeat Mammon", "ceca1611306bd8d40a7a0c7fddff2f7b", false);
+    addCheck("bosses", "isaac_2", "Defeat Isaac 2", "e47322c821f3eda4999f654f86dad494", true);
+    addCheck("bosses", "succubus", "Defeat Succubus", "f1667f7e88e7e3743bd85a2123c529b7", false);
+    addCheck("bosses", "arthur", "Defeat Arthur", "cbfa8008b85187945a85688694ae5773", false);
+    addCheck("bosses", "joan_2", "Defeat Joan 2 (rematch)", "872cd307d8988304eb731e4a513697e7", false);
+    addCheck("bosses", "doppelganger", "Defeat Doppelganger", "3d19d2563a18dee43ad2780a877dc408", false);
+    addCheck("bosses", "dracula_1", "Defeat Dracula (first form)", "e6aeca31de356a2428d65218f9c613ad", false);
+    addCheck("bosses", "dracula", "Dracula: final beast reaches 0 HP", null, true);
+
+    // These are the ending achievements' EndingReached keys. The similarly
+    // named TrueEnding key indicates eligibility before the fight ends.
+    settings.Add("endings", true, "Endings");
+    addCheck("endings", "ending_true", "True Absolution ending", "c3eee1e97dbc6cc489034c993dccce94", false);
+    addCheck("endings", "ending_bad", "Bad ending", "0fb366458382d704a80bfa4db5ee1b34", false);
+    vars.checkNames = labels;
+    vars.checkSettings = settingIds;
+    vars.flagChecks = flags;
     vars.resetDracula = (Action)(() => {
         vars.draculaEntity = 0L;
         vars.draculaStat = 0L;
@@ -142,18 +152,63 @@ init
     vars.inputIndices = new int[] { -1, -1, -1 };
     vars.loading = false;
     vars.loadingValid = false;
+    vars.supported = false;
     var module = modules.FirstOrDefault(m => m.ModuleName == "GameAssembly.dll");
     if (module == null) throw new Exception("GameAssembly.dll has not loaded yet.");
     vars.baseAddress = module.BaseAddress.ToInt64();
 
-    // Fixed offsets are accepted only for the exact binary inspected and tested.
+    // Select metadata addresses only for exact GameAssembly.dll builds.
     string hash;
     using (var sha = System.Security.Cryptography.SHA256.Create())
     using (var file = File.OpenRead(module.FileName))
         hash = BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "").ToLowerInvariant();
-    vars.supported = hash == "4904978ba2c15884185cfaea8d348dfb8ffe69d466fafed1f46fb963a7276152";
-    version = vars.supported ? "Steam 1.1.3 (verified binary)" : "Unsupported game build";
-    vars.status = vars.supported ? "Waiting for a loaded save" : "Unsupported GameAssembly.dll -- update this script";
+    long roomTransitionInRva, roomTransitionOutRva, saveLogicGetRva;
+    long applicationFlowRegistryRva, applicationFlowManagerRva, cameraRegistryRva;
+    long componentsIndexCacheRva, gameStateManagerRva;
+    switch (hash)
+    {
+        case "540a5ab07d61cd0a71bc1d218ef1b740d0e4d692abbbae1451c83cbf78a994e9":
+            version = "Steam 1.1.5 (build 27097039)";
+            roomTransitionInRva = 0x3F18220L;
+            roomTransitionOutRva = 0x3F182F0L;
+            saveLogicGetRva = 0x3F27720L;
+            applicationFlowRegistryRva = 0x3F33FC8L;
+            applicationFlowManagerRva = 0x3F6F300L;
+            cameraRegistryRva = 0x3F34250L;
+            componentsIndexCacheRva = 0x3F8EA70L;
+            gameStateManagerRva = 0x3F33BE0L;
+            break;
+        case "59541a026f0e0dc29a05670d39b09c15e7020b1737543537d3b06821b28f58df":
+            version = "Steam 1.1.4 (build 26485918)";
+            roomTransitionInRva = 0x3F0A650L;
+            roomTransitionOutRva = 0x3F0A720L;
+            saveLogicGetRva = 0x3F19190L;
+            applicationFlowRegistryRva = 0x3F26598L;
+            applicationFlowManagerRva = 0x3F618D0L;
+            cameraRegistryRva = 0x3F26820L;
+            componentsIndexCacheRva = 0x3F80FE0L;
+            gameStateManagerRva = 0x3F260D8L;
+            break;
+        case "4904978ba2c15884185cfaea8d348dfb8ffe69d466fafed1f46fb963a7276152":
+            version = "Steam 1.1.3 (build 25975867)";
+            roomTransitionInRva = 0x3F082C8L;
+            roomTransitionOutRva = 0x3F08390L;
+            saveLogicGetRva = 0x3F16AD8L;
+            applicationFlowRegistryRva = 0x3F24238L;
+            applicationFlowManagerRva = 0x3F5F570L;
+            cameraRegistryRva = 0x3F244C0L;
+            componentsIndexCacheRva = 0x3F7EC38L;
+            gameStateManagerRva = 0x3F23D78L;
+            break;
+        default:
+            version = "Unsupported game build";
+            vars.status = "Unsupported GameAssembly.dll -- update this script";
+            print(vars.status);
+            return;
+    }
+    vars.gameStateManagerRva = gameStateManagerRva;
+    vars.supported = true;
+    vars.status = "Waiting for a loaded save";
     print(vars.status);
 
     vars.read = (Func<long, int, byte[]>)((address, length) => {
@@ -216,9 +271,9 @@ init
     vars.loadingSnapshot = (Func<bool>)(() => {
         bool unknown = false;
         // Keep room-to-room loading removal independent of the full-screen UI.
-        try { if ((bool)vars.roomLoadingVisible(0x3F082C8L)) return true; }
+        try { if ((bool)vars.roomLoadingVisible(roomTransitionInRva)) return true; }
         catch { unknown = true; }
-        try { if ((bool)vars.roomLoadingVisible(0x3F08390L)) return true; }
+        try { if ((bool)vars.roomLoadingVisible(roomTransitionOutRva)) return true; }
         catch { unknown = true; }
         try
         {
@@ -236,9 +291,9 @@ init
         return false;
     });
     vars.saveSnapshot = (Func<object[]>)(() => {
-        // SingletonScriptableObject<SaveLogic>.Instance MethodInfo -> rgctx
-        // -> closed singleton class -> static instance. Verified for this build.
-        long method = vars.ptr((long)vars.baseAddress + 0x3F16AD8);
+        // SingletonScriptableObject<SaveLogic>.Get MethodInfo -> rgctx
+        // -> closed singleton class -> static instance.
+        long method = vars.ptr((long)vars.baseAddress + saveLogicGetRva);
         long owner = vars.ptr(method + 0x20);
         long context = vars.ptr(owner + 0xC0);
         long singleton = vars.ptr(context + 0x10);
@@ -272,7 +327,6 @@ init
         int end = Array.IndexOf(bytes, (byte)0);
         return end < 0 ? "" : Encoding.ASCII.GetString(bytes, 0, end);
     });
-    // Install in init after read/ptr/i32. Exact installed Steam1.1.3 native layouts.
     // Timing uses the actual red/gold ScreenContent AND its loading camera only.
     // Bats, application-launch black screens, videos and NoRose fades are excluded.
     // Flow flags below are diagnostics for boss rebaselining, NEVER timing inputs.
@@ -475,7 +529,7 @@ init
     vars.loadingArtworkSnapshot = (Func<bool>)(() => {
         vars.artworkBudget[0] = 512; vars.loadingArtworkFlowKnown = false;
         long afm = 0;
-        foreach (long holder in (long[])vars.artworkRegistry(0x3F24238L, "ScrVar_GameManagement_ApplicationFlowManager")) {
+        foreach (long holder in (long[])vars.artworkRegistry(applicationFlowRegistryRva, "ScrVar_GameManagement_ApplicationFlowManager")) {
             long candidate = vars.ptr(holder + 0x10);
             if (candidate != 0 && (string)vars.artworkName(candidate) == "ApplicationFlowManager" && vars.ptr(candidate + 0x10) != 0) afm = candidate;
         }
@@ -497,7 +551,7 @@ init
                 throw new Exception("Artwork flow scene lists changed");
             if (sceneManager != (long)vars.ptr(afm + 0x30)) throw new Exception("Artwork flow manager changed");
         }
-        long afmType = vars.ptr((long)vars.baseAddress + 0x3F5F570);
+        long afmType = vars.ptr((long)vars.baseAddress + applicationFlowManagerRva);
         bool engineLoading = false;
         if (afmType >= 0x10000 && (afmType & 7) == 0) {
             long fields = vars.ptr(afmType + 0xB8);
@@ -514,7 +568,7 @@ init
         // This persistent variable listener exists throughout entry/opaque/exit,
         // including cold attachment after onEndLoadState removed its controller.
         try {
-            foreach (long holder in (long[])vars.artworkRegistry(0x3F244C0L, "ScrVar_GameManagement_MainCamera"))
+            foreach (long holder in (long[])vars.artworkRegistry(cameraRegistryRva, "ScrVar_GameManagement_MainCamera"))
                 foreach (long target in (long[])vars.artworkTargets((long)vars.ptr(holder + 0x18))) vars.artworkLearnManager(target, 0L);
         } catch { unknown = true; }
         bool visible = false;
@@ -640,7 +694,7 @@ init
         return (float)Math.Round((double)value, MidpointRounding.ToEven);
     });
     vars.draculaSnapshot = (Func<object[]>)(() => {
-        long type = vars.ptr((long)vars.baseAddress + 0x3F23D78);
+        long type = vars.ptr((long)vars.baseAddress + (long)vars.gameStateManagerRva);
         long manager = vars.ptr(vars.ptr(type + 0xB8));
         long context = vars.ptr(manager + 0x28);
         if (context < 0x10000) throw new Exception("No boss entity context");
@@ -763,7 +817,7 @@ init
         return top != 0 && vars.ptr(top + 0x18) == initial;
     });
     vars.movementSnapshot = (Func<bool>)(() => {
-        long gameType = vars.ptr((long)vars.baseAddress + 0x3F23D78);
+        long gameType = vars.ptr((long)vars.baseAddress + (long)vars.gameStateManagerRva);
         long manager = vars.ptr(vars.ptr(gameType + 0xB8));
         long mc = vars.ptr(manager + 0xB0);
         if (mc < 0x10000) return false;
@@ -813,7 +867,7 @@ init
 
             // ComponentsIndexCache assigns these indices at runtime; none of
             // the component indices observed in one session are hardcoded.
-            long indexType = vars.ptr((long)vars.baseAddress + 0x3F7EC38);
+            long indexType = vars.ptr((long)vars.baseAddress + componentsIndexCacheRva);
             long indexCache = vars.ptr(vars.ptr(indexType + 0xB8));
             long indexMap = vars.ptr(indexCache + 0x10);
             long indexEntries = vars.ptr(indexMap + 0x18);
@@ -882,9 +936,9 @@ update
     // Read the runtime settings here rather than capturing startup's settings
     // builder in a delegate. Progression is observed even for unchecked events.
     var enabled = new HashSet<string>();
-    if ((bool)settings["bosses"])
-        foreach (string key in ((Dictionary<string, string>)vars.checkNames).Keys)
-            if ((bool)settings["boss_" + key]) enabled.Add(key);
+    // LiveSplit's runtime reader also checks the parent group.
+    foreach (var check in (Dictionary<string, string>)vars.checkSettings)
+        if ((bool)settings[check.Value]) enabled.Add(check.Key);
     vars.enabledChecks = enabled;
     if (!Object.ReferenceEquals((object)vars.observedRun, (object)timer.Run))
     {
@@ -1038,7 +1092,7 @@ update
     try
     {
         // GameStateManager_TypeInfo -> static_fields -> instance -> MC entity.
-        long klass = vars.ptr((long)vars.baseAddress + 0x3F23D78);
+        long klass = vars.ptr((long)vars.baseAddress + (long)vars.gameStateManagerRva);
         long manager = vars.ptr(vars.ptr(klass + 0xB8));
         long mc = vars.ptr(manager + 0xB0);
         if (mc < 0x10000 || vars.read(mc + 0x20, 1)[0] != 0)
@@ -1157,9 +1211,9 @@ split
         || index < 0 || index >= timer.Run.Count || index != (int)vars.triggerIndex
         || !Object.ReferenceEquals((object)timer.Run, (object)vars.triggerRun)
         || !Object.ReferenceEquals((object)timer.Run[index], (object)vars.triggerSegment)
-        || !(bool)settings["bosses"] || !(bool)settings["boss_" + check]) return false;
+        || !(bool)settings[(string)vars.checkSettings[check]]) return false;
     vars.clearTrigger();
-    print(check == "dracula" ? "Final Dracula HP reached zero" : "Boss defeated: " + vars.checkNames[check]);
+    print(check == "dracula" ? "Final Dracula HP reached zero" : "Split: " + vars.checkNames[check]);
     return true;
 }
 

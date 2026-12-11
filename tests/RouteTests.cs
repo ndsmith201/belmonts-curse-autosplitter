@@ -100,6 +100,7 @@ public class ActualASL
 // ProgressionComponent, and progression-key list. The real update traverses it.
 public class Memory
 {
+    public const long GameStateManagerRva = 0x3F23D78;
     public const long Base = 0x10000000, Klass = 0x200000, Fields = 0x210000;
     public const long Manager = 0x220000, Player = 0x230000, Component = 0x240000;
     public const long ComponentClass = 0x250000, Name = 0x260000, List = 0x270000;
@@ -112,7 +113,7 @@ public class Memory
     public Memory(Dictionary<string, string> flagChecks)
     {
         checkGuids = flagChecks.ToDictionary(item => item.Value, item => item.Key);
-        WriteLong(Base + 0x3F23D78, Klass);
+        WriteLong(Base + GameStateManagerRva, Klass);
         WriteLong(Klass + 0xB8, Fields);
         WriteLong(Fields, Manager);
         WriteLong(Manager + 0xB0, Player);
@@ -156,7 +157,8 @@ public class Memory
             long key = 0x300000L + i * 0x1000, guid = 0x400000L + i * 0x1000;
             WriteLong(Items + 0x20 + i * 8, key);
             WriteLong(key + 0x18, guid);
-            guids[guid] = checkGuids[checks[i]];
+            // Accept raw GUIDs to exercise unrelated progression and ending prerequisites.
+            guids[guid] = checks[i].Length == 32 ? checks[i] : checkGuids[checks[i]];
         }
     }
     public void ReplacePlayer()
@@ -184,6 +186,7 @@ public class Fixture
         S.startup();
         M = new Memory((Dictionary<string, string>)S.vars.flagChecks);
         S.vars.baseAddress = Memory.Base;
+        S.vars.gameStateManagerRva = Memory.GameStateManagerRva;
         S.vars.mc = 0L;
         S.vars.component = 0L;
         S.vars.componentClass = 0L;
@@ -242,8 +245,9 @@ public class Fixture
     public void Health(float health) { HpPresent = true; Hp = health; }
     public void Select(params string[] checks)
     {
-        foreach (string key in ((Dictionary<string, string>)S.vars.checkNames).Keys) S.settings["boss_" + key] = false;
-        foreach (string key in checks) S.settings["boss_" + key] = true;
+        var ids = (Dictionary<string, string>)S.vars.checkSettings;
+        foreach (string id in ids.Values) S.settings[id] = false;
+        foreach (string key in checks) S.settings[ids[key]] = true;
     }
 }
 
@@ -311,6 +315,20 @@ public static class Program
 {
     private static int passed, failed;
     private static readonly string[] Checks = { "fallen", "joan", "medusa", "death_1", "isaac_1", "talos", "carmilla", "death_2", "isaac_2", "dracula" };
+    private static readonly Dictionary<string, string> OptionalFlags = new Dictionary<string, string> {
+        { "brauner", "7ce9f73f8d10793479fec5b8d40a5540" },
+        { "saint_louis", "55388de1bdff84948ac0bdb7c9814cb2" },
+        { "mammon", "ceca1611306bd8d40a7a0c7fddff2f7b" },
+        { "succubus", "f1667f7e88e7e3743bd85a2123c529b7" },
+        { "arthur", "cbfa8008b85187945a85688694ae5773" },
+        { "joan_2", "872cd307d8988304eb731e4a513697e7" },
+        { "doppelganger", "3d19d2563a18dee43ad2780a877dc408" },
+        { "dracula_1", "e6aeca31de356a2428d65218f9c613ad" },
+    };
+    private static readonly Dictionary<string, string> Endings = new Dictionary<string, string> {
+        { "ending_true", "c3eee1e97dbc6cc489034c993dccce94" },
+        { "ending_bad", "0fb366458382d704a80bfa4db5ee1b34" },
+    };
     private static void Test(string name, Action test)
     {
         try { test(); passed++; Console.WriteLine("PASS: " + name); }
@@ -393,24 +411,103 @@ public static class Program
             Expect.Throws(() => f.Read()); Expect.Equal(0, f.Handles.Count);
             f.DuringClassification = null; f.Version++; f.WriteGraph(); f.Read(); Expect.Equal(1, f.Handles.Count);
         });
-        Test("catalog contains exactly the ten supported checks", () => {
-            var f = new Fixture("manual");
-            var catalog = (Dictionary<string, string>)f.S.vars.checkNames;
-            Expect.Equal(string.Join(",", Checks.OrderBy(x => x)), string.Join(",", catalog.Keys.OrderBy(x => x)));
-            Expect.Equal(9, ((Dictionary<string, string>)f.S.vars.flagChecks).Count);
-        });
-        Test("startup registers the boss group and ten enabled child settings", () => {
+        Test("all 18 encounters and two endings have distinct settings and only the final beast uses HP", () => {
             var f = new Fixture("Opening");
-            Expect.Equal(11, f.S.settings.Entries.Count);
+            var catalog = (Dictionary<string, string>)f.S.vars.checkNames;
+            var flags = (Dictionary<string, string>)f.S.vars.flagChecks;
+            var bosses = Checks.Concat(OptionalFlags.Keys);
+            Expect.True(new HashSet<string>(bosses.Concat(Endings.Keys)).SetEquals(catalog.Keys));
+            Expect.True(new HashSet<string>(catalog.Keys.Except(new[] { "dracula" })).SetEquals(flags.Values));
+            Expect.Equal(22, f.S.settings.Entries.Count);
             var group = f.S.settings.Entries["bosses"];
             Expect.True(group.DefaultValue); Expect.Equal<string>(null, group.Parent);
             Expect.Equal("Boss defeats", group.Label);
-            foreach (string key in Checks)
+            foreach (string key in bosses)
             {
                 var setting = f.S.settings.Entries["boss_" + key];
-                Expect.True(setting.DefaultValue); Expect.Equal("bosses", setting.Parent);
-                Expect.True(setting.Label.Length > 0); Expect.True(f.S.settings["boss_" + key]);
+                Expect.Equal(Checks.Contains(key), setting.DefaultValue);
+                Expect.Equal("bosses", setting.Parent); Expect.True(setting.Label.Length > 0);
+                Expect.Equal(Checks.Contains(key), f.S.settings["boss_" + key]);
             }
+        });
+        foreach (var ending in Endings)
+        {
+            Test("ending is opt-in and independent of the boss group: " + ending.Key, () => {
+                var f = Ready("Finish", "Next");
+                var setting = f.S.settings.Entries[ending.Key];
+                Expect.Equal("endings", setting.Parent); Expect.False(setting.DefaultValue);
+                f.S.settings["bosses"] = false; f.S.settings[ending.Key] = true;
+                var other = Endings.Single(x => x.Key != ending.Key).Value;
+                f.M.SetFlags(other); Expect.False(f.Tick());
+                f.M.SetFlags(other, ending.Value); Expect.True(f.Tick());
+                Expect.False(f.Tick()); Expect.Equal(1, f.Splits);
+            });
+            Test("no historical ending after load or re-enabling: " + ending.Key, () => {
+                var f = new Fixture("Finish"); f.Select(ending.Key);
+                f.Baseline(ending.Value); Expect.False(f.Tick());
+                f = Ready("Finish"); f.Select(ending.Key); f.S.settings["endings"] = false;
+                f.M.SetFlags(ending.Value); Expect.False(f.Tick());
+                f.S.settings["endings"] = true; Expect.False(f.Tick());
+            });
+            Test("disabling endings cancels a pending split: " + ending.Key, () => {
+                var f = Ready("Finish"); f.Select(ending.Key);
+                f.M.SetFlags(ending.Value); f.Update(); f.S.settings["endings"] = false;
+                Expect.False(f.S.split());
+            });
+        }
+        Test("eligibility, neutral ending and post-bad-ending marker are not finishes", () => {
+            var f = Ready("Finish"); f.Select("ending_true", "ending_bad");
+            f.M.SetFlags("336f98fdcc9280446a03d9001f98249f", "e639f82a4ca40364e8b3e7c1c9d00140",
+                         "d912feb7b6c15314eb06706cc477555f");
+            Expect.False(f.Tick());
+        });
+        Test("true ending can follow the final Dracula HP split", () => {
+            var f = Ready("Dracula", "Ending"); f.Select("dracula", "ending_true");
+            f.Health(100); Expect.False(f.Tick()); f.Health(0); Expect.True(f.Tick());
+            f.M.SetFlags("ending_true"); Expect.True(f.Tick());
+            Expect.Equal(TimerPhase.Ended, f.T.CurrentPhase);
+        });
+        foreach (var entry in OptionalFlags)
+            Test("optional encounter splits independently and only once: " + entry.Key, () => {
+                var f = Ready("Encounter", "Next");
+                var flags = (Dictionary<string, string>)f.S.vars.flagChecks;
+                Expect.Equal(entry.Key, flags[entry.Value]);
+                f.Select(entry.Key);
+                f.M.SetFlags("joan"); Expect.False(f.Tick());
+                f.M.SetFlags("joan", entry.Key); Expect.True(f.Tick());
+                Expect.False(f.Tick()); Expect.Equal(1, f.Splits);
+            });
+        Test("default routes ignore optional encounters, even if selected later", () => {
+            var f = Ready("Opening");
+            var optional = OptionalFlags.Keys.ToArray();
+            f.M.SetFlags(optional); Expect.False(f.Tick());
+            f.Select(optional); Expect.False(f.Tick());
+            f.M.SetFlags(); Expect.False(f.Tick());
+            f.M.SetFlags(optional); Expect.False(f.Tick());
+        });
+        Test("loading completed optional encounters does not replay them", () => {
+            var f = new Fixture("Final beast");
+            f.Select(Checks.Concat(OptionalFlags.Keys).ToArray());
+            f.Baseline(OptionalFlags.Keys.ToArray()); Expect.False(f.Tick());
+            f.Health(100); Expect.False(f.Tick()); f.Health(0); Expect.True(f.Tick());
+        });
+        Test("complete all-boss route with separate Joan encounters and Dracula forms", () => {
+            var order = new[] {
+                "fallen", "joan", "medusa", "death_1", "isaac_1", "talos", "carmilla", "brauner",
+                "death_2", "saint_louis", "mammon", "isaac_2", "succubus", "arthur", "joan_2",
+                "doppelganger", "dracula_1", "dracula"
+            };
+            var f = new Fixture(order); f.Select(order); f.Baseline();
+            var flags = new List<string>();
+            foreach (string key in order.Take(order.Length - 1))
+            {
+                flags.Add(key); f.M.SetFlags(flags.ToArray()); Expect.True(f.Tick(), key);
+                Expect.False(f.Tick());
+            }
+            Expect.Equal(17, f.Splits); Expect.Equal(TimerPhase.Running, f.T.CurrentPhase);
+            f.Health(100); Expect.False(f.Tick()); f.Health(1); Expect.False(f.Tick());
+            f.Health(0); Expect.True(f.Tick());
+            Expect.Equal(18, f.Splits); Expect.Equal(TimerPhase.Ended, f.T.CurrentPhase);
         });
         Test("parent settings disable effective children without erasing their choices", () => {
             var f = Ready("Opening"); f.S.settings["bosses"] = false;

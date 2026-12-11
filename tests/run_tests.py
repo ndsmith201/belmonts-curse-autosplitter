@@ -56,7 +56,7 @@ def extract_component_reader(source: str) -> str:
 
 
 def check_fixtures() -> None:
-    for order in ("Talos-First", "Carmilla-First"):
+    for order in ("Talos-First", "Carmilla-First", "All"):
         path = ROOT / f"BelmontsCurse-Bosses-{order}.lss"
         root = ET.parse(path).getroot()
         labels = [node.findtext("Name", "") for node in root.findall("./Segments/Segment")]
@@ -64,10 +64,16 @@ def check_fixtures() -> None:
         if order == "Carmilla-First":
             expected[5:7] = ["carmilla", "talos"]
         expected_labels = [CHECK_NAMES[key] for key in expected]
+        if order == "All":
+            expected_labels = [
+                "The Fallen", "Joan 1", "Medusa", "Death 1", "Isaac 1", "Talos", "Carmilla",
+                "Brauner", "Death 2", "Saint Louis", "Mammon", "Isaac 2", "Succubus", "Arthur",
+                "Joan 2 (rematch)", "Doppelganger", "Dracula (first form)", "Dracula (final beast)",
+            ]
         assert labels == expected_labels, f"{path.name}: labels {labels} != {expected_labels}"
         assert root.find("./Metadata/CustomVariables/Variable") is None, \
             f"{path.name}: remove the obsolete fixed-route marker"
-    print("PASS: both .lss fixtures contain clean names in their advertised boss order", flush=True)
+    print("PASS: all three .lss fixtures contain clean names in their advertised boss order", flush=True)
 
 
 def main() -> None:
