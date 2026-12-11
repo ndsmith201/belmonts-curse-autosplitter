@@ -147,6 +147,7 @@ init
     vars.inputIndices = new int[] { -1, -1, -1 };
     vars.loading = false;
     vars.loadingValid = false;
+    vars.supported = false;
     var module = modules.FirstOrDefault(m => m.ModuleName == "GameAssembly.dll");
     if (module == null) throw new Exception("GameAssembly.dll has not loaded yet.");
     vars.baseAddress = module.BaseAddress.ToInt64();
@@ -156,22 +157,54 @@ init
     using (var sha = System.Security.Cryptography.SHA256.Create())
     using (var file = File.OpenRead(module.FileName))
         hash = BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "").ToLowerInvariant();
-    bool steam114 = hash == "59541a026f0e0dc29a05670d39b09c15e7020b1737543537d3b06821b28f58df"; // Build 26485918
-    bool steam113 = hash == "4904978ba2c15884185cfaea8d348dfb8ffe69d466fafed1f46fb963a7276152"; // Build 25975867
-    vars.supported = steam114 || steam113;
-    version = steam114 ? "Steam 1.1.4 (build 26485918)" : steam113 ? "Steam 1.1.3 (verified binary)" : "Unsupported game build";
-    vars.status = vars.supported ? "Waiting for a loaded save" : "Unsupported GameAssembly.dll -- update this script";
+    long roomTransitionInRva, roomTransitionOutRva, saveLogicGetRva;
+    long applicationFlowRegistryRva, applicationFlowManagerRva, cameraRegistryRva;
+    long componentsIndexCacheRva, gameStateManagerRva;
+    switch (hash)
+    {
+        case "540a5ab07d61cd0a71bc1d218ef1b740d0e4d692abbbae1451c83cbf78a994e9":
+            version = "Steam 1.1.5 (build 27097039)";
+            roomTransitionInRva = 0x3F18220L;
+            roomTransitionOutRva = 0x3F182F0L;
+            saveLogicGetRva = 0x3F27720L;
+            applicationFlowRegistryRva = 0x3F33FC8L;
+            applicationFlowManagerRva = 0x3F6F300L;
+            cameraRegistryRva = 0x3F34250L;
+            componentsIndexCacheRva = 0x3F8EA70L;
+            gameStateManagerRva = 0x3F33BE0L;
+            break;
+        case "59541a026f0e0dc29a05670d39b09c15e7020b1737543537d3b06821b28f58df":
+            version = "Steam 1.1.4 (build 26485918)";
+            roomTransitionInRva = 0x3F0A650L;
+            roomTransitionOutRva = 0x3F0A720L;
+            saveLogicGetRva = 0x3F19190L;
+            applicationFlowRegistryRva = 0x3F26598L;
+            applicationFlowManagerRva = 0x3F618D0L;
+            cameraRegistryRva = 0x3F26820L;
+            componentsIndexCacheRva = 0x3F80FE0L;
+            gameStateManagerRva = 0x3F260D8L;
+            break;
+        case "4904978ba2c15884185cfaea8d348dfb8ffe69d466fafed1f46fb963a7276152":
+            version = "Steam 1.1.3 (build 25975867)";
+            roomTransitionInRva = 0x3F082C8L;
+            roomTransitionOutRva = 0x3F08390L;
+            saveLogicGetRva = 0x3F16AD8L;
+            applicationFlowRegistryRva = 0x3F24238L;
+            applicationFlowManagerRva = 0x3F5F570L;
+            cameraRegistryRva = 0x3F244C0L;
+            componentsIndexCacheRva = 0x3F7EC38L;
+            gameStateManagerRva = 0x3F23D78L;
+            break;
+        default:
+            version = "Unsupported game build";
+            vars.status = "Unsupported GameAssembly.dll -- update this script";
+            print(vars.status);
+            return;
+    }
+    vars.gameStateManagerRva = gameStateManagerRva;
+    vars.supported = true;
+    vars.status = "Waiting for a loaded save";
     print(vars.status);
-    if (!vars.supported) return;
-
-    long roomTransitionInRva = steam114 ? 0x3F0A650L : 0x3F082C8L;
-    long roomTransitionOutRva = steam114 ? 0x3F0A720L : 0x3F08390L;
-    long saveLogicGetRva = steam114 ? 0x3F19190L : 0x3F16AD8L;
-    long applicationFlowRegistryRva = steam114 ? 0x3F26598L : 0x3F24238L;
-    long applicationFlowManagerRva = steam114 ? 0x3F618D0L : 0x3F5F570L;
-    long cameraRegistryRva = steam114 ? 0x3F26820L : 0x3F244C0L;
-    long componentsIndexCacheRva = steam114 ? 0x3F80FE0L : 0x3F7EC38L;
-    vars.gameStateManagerRva = steam114 ? 0x3F260D8L : 0x3F23D78L;
 
     vars.read = (Func<long, int, byte[]>)((address, length) => {
         if (address < 0x10000 || length < 0 || length > 1048576)
@@ -289,7 +322,6 @@ init
         int end = Array.IndexOf(bytes, (byte)0);
         return end < 0 ? "" : Encoding.ASCII.GetString(bytes, 0, end);
     });
-    // Install in init after read/ptr/i32. Exact installed Steam1.1.3 native layouts.
     // Timing uses the actual red/gold ScreenContent AND its loading camera only.
     // Bats, application-launch black screens, videos and NoRose fades are excluded.
     // Flow flags below are diagnostics for boss rebaselining, NEVER timing inputs.
