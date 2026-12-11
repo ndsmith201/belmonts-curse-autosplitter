@@ -84,9 +84,13 @@ Dracula's first-form defeat does not finish the run. The final split uses the be
 
 ## Compatibility and validation
 
-Supports **Steam 1.1.4 (build 26485918)** and **Steam 1.1.3 (build 25975867)** with **LiveSplit 1.8.25 on 64-bit Windows**. The script locates the running game automatically and is self-contained; it reads memory without modifying the game or its save files. Route information is kept in the LiveSplit `.lss` when you save splits. All portraits are embedded in each splits file.
+Supports **Steam 1.1.5 (build 27097039)**, **Steam 1.1.4 (build 26485918)**, and **Steam 1.1.3 (build 25975867)** with **LiveSplit 1.8.25 on 64-bit Windows**. The script locates the running game automatically and reads memory without modifying the game or its save files. Route information is kept in the LiveSplit `.lss` when you save splits. All portraits are embedded in each splits file.
 
 The script uses the SHA-256 of `GameAssembly.dll` to select the offsets for each supported build. A changed game binary requires an updated script.
+
+### Steam 1.1.5 validation
+
+LiveSplit's ASL engine attached to build 27097039 and read the loading state in the main menu. All ten boss defeat IDs matched the updated game assets. Both routes passed simulated movement-start, load-removal, and ten-boss split checks, including the final beast's drop to 0 HP. A complete live run on 1.1.5 is still pending.
 
 ### Steam 1.1.4 validation
 
